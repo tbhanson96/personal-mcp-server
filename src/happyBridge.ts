@@ -63,6 +63,16 @@ const messageDetails = new Set(['summary', 'full']);
 const summaryKinds = new Set(['message', 'error', 'status', 'completion']);
 const maxBridgeResponseBytes = 750_000;
 
+export function isCompatibleHappyVersion(cliVersion: string, minimumVersion: string): boolean {
+  const versionPattern = /^(\d+)\.(\d+)\.(\d+)$/;
+  const cli = versionPattern.exec(cliVersion);
+  const minimum = versionPattern.exec(minimumVersion);
+  return Boolean(cli && minimum
+    && cli[1] === minimum[1]
+    && cli[2] === minimum[2]
+    && Number(cli[3]) >= Number(minimum[3]));
+}
+
 export function loadHappyBridgeOptions(env: NodeJS.ProcessEnv = process.env): HappyBridgeOptions {
   const uid = process.getuid?.() ?? 1000;
   const happyHome = resolve(expandHome(env.HAPPY_HOME_DIR || '~/.happy'));
@@ -254,7 +264,7 @@ export class HappyBridge {
       running: true,
       connected: Boolean(status.connected),
       cliVersion,
-      compatible: cliVersion === this.options.supportedVersion,
+      compatible: isCompatibleHappyVersion(cliVersion, this.options.supportedVersion),
       supportedVersion: this.options.supportedVersion,
       allowed_roots: this.options.allowedRoots,
       directory_guidance: 'Use an absolute host filesystem path under allowed_roots. Paths returned by homeserver file tools may use a different filesystem namespace.',
@@ -264,7 +274,7 @@ export class HappyBridge {
   private async requireCompatibleDaemon(): Promise<void> {
     const status = await this.status() as { cliVersion: string; compatible: boolean };
     if (!status.compatible) {
-      throw new BridgeError(409, `Happy CLI ${status.cliVersion} is not supported; expected ${this.options.supportedVersion}`);
+      throw new BridgeError(409, `Happy CLI ${status.cliVersion} is not supported; expected stable ${this.options.supportedVersion} or newer in the same minor series`);
     }
   }
 

@@ -9,10 +9,21 @@ import {
   decryptHappyMessage,
   encryptHappyMessage,
   HappyBridge,
+  isCompatibleHappyVersion,
   normalizeHappyMessage,
 } from '../src/happyBridge.js';
 
 describe('Happy bridge security boundary', () => {
+  it('accepts stable patch upgrades in the supported minor series only', () => {
+    expect(isCompatibleHappyVersion('1.2.4', '1.2.4')).toBe(true);
+    expect(isCompatibleHappyVersion('1.2.6', '1.2.4')).toBe(true);
+    expect(isCompatibleHappyVersion('1.2.3', '1.2.4')).toBe(false);
+    expect(isCompatibleHappyVersion('1.3.0', '1.2.4')).toBe(false);
+    expect(isCompatibleHappyVersion('2.2.6', '1.2.4')).toBe(false);
+    expect(isCompatibleHappyVersion('1.2.6-beta.1', '1.2.4')).toBe(false);
+    expect(isCompatibleHappyVersion('invalid', '1.2.4')).toBe(false);
+  });
+
   it('accepts a real directory inside an allowlisted root', async () => {
     const root = await mkdtemp(join(tmpdir(), 'happy-bridge-root-'));
     const child = join(root, 'project');
@@ -129,7 +140,7 @@ describe('Happy bridge security boundary', () => {
     vi.stubGlobal('fetch', vi.fn(async (input: string | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.startsWith('http://127.0.0.1:12345/status')) {
-        return new Response(JSON.stringify({ connected: true, cliVersion: '1.2.4' }), { status: 200 });
+        return new Response(JSON.stringify({ connected: true, cliVersion: '1.2.6' }), { status: 200 });
       }
       if (url.startsWith('http://127.0.0.1:12345/spawn-session')) {
         spawnBody = JSON.parse(String(init?.body));

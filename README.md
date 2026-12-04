@@ -137,5 +137,6 @@ a read-only bind mount of the bridge's Unix-socket directory. The bridge:
 - starts every managed Codex session and prompt in `yolo` permission mode;
 - never exposes Happy access tokens or session encryption keys to the container;
 - decrypts known-session messages on the host and returns bounded, cursor-paginated results;
-- refuses state-changing operations when the Happy CLI version differs from
-  `HAPPY_BRIDGE_SUPPORTED_VERSION`.
+- accepts stable Happy CLI patch releases at or above
+  `HAPPY_BRIDGE_SUPPORTED_VERSION` in the same major and minor series;
+  other versions cannot start, prompt, or stop sessions.
